@@ -75,6 +75,24 @@ For a deployed frontend, set `VITE_API_URL` to the deployed API base ending in `
 
 Run the backend API smoke tests with `npm test` from the `backend` folder. These cover health reporting, auth input validation, protected-route responses and 404 handling without requiring MongoDB. Full persistence and feature-flow testing requires a configured database.
 
+## Deploy to Vercel with automatic updates
+
+Deploy the backend and frontend as two Vercel projects connected to this same GitHub repository. Set the project root to the matching folder in each project; Vercel detects the Express API and Vite frontend from their existing package files.
+
+1. In Vercel, **Add New → Project**, import this repository, and set **Root Directory** to `backend`.
+2. Before deploying, add these backend environment variables in the Vercel project settings:
+   - `MONGO_URI`: the MongoDB Atlas connection string for the app database.
+   - `JWT_SECRET`: a long, unique random secret.
+   - `CLIENT_URL`: the production origin of the frontend project (set or update this after step 4).
+   - Optional integrations: the Google OAuth and Cloudinary variables described above.
+3. Deploy the backend and note its Vercel production URL. The Express app connects to MongoDB on requests when running as a Vercel Function. Verify `<backend-url>/api/health`.
+4. Import the same GitHub repository again as a second Vercel project, this time with **Root Directory** set to `react`. Add `VITE_API_URL` as `https://<backend-project-domain>/api`, then deploy.
+5. Set the backend's `CLIENT_URL` to the exact frontend production origin (scheme and hostname, no path), then redeploy the backend. Verify the frontend can load `/api/health` and create an account.
+
+For MongoDB Atlas, create a database user with only the permissions the app needs. Configure the Atlas network access list for Vercel Function egress. If your Vercel plan does not provide fixed outbound IPs, Atlas may require `0.0.0.0/0`; use a strong, unique database password and restrict access with database-user permissions. Never commit `.env` or enter secrets into GitHub.
+
+With both Vercel projects connected to the repository's production branch (normally `main`), future pushes automatically build and deploy each project. Keep each project's root directory set to its own folder. Configure environment variables in Vercel's project settings; the local `.env` file is not uploaded.
+
 ## API overview
 
 | Method | Endpoint | Access |
