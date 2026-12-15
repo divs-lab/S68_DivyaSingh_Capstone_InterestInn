@@ -1,19 +1,23 @@
 const express = require('express');
-const router = express.Router();
 const {
   getAllStories,
   createStory,
   getStory,
-  // updateStory,
-  // deleteStory,
-  // addComment
+  updateStory,
+  toggleLike,
+  addComment,
+  deleteStory
 } = require('../controllers/storyController');
+const { protect } = require('../middleware/auth');
+
+const router = express.Router();
 
 router.get('/', getAllStories);
-router.post('/', createStory);
+router.post('/', protect, createStory);
 router.get('/:id', getStory);
-// router.put('/:id', updateStory);
-// router.delete('/:id', deleteStory);
-// router.post('/:id/comments', addComment);
+router.put('/:id', protect, updateStory);
+router.post('/:id/likes', protect, toggleLike);
+router.post('/:id/comments', protect, addComment);
+router.delete('/:id', protect, deleteStory);
 
 module.exports = router;

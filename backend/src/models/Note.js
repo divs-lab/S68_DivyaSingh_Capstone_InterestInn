@@ -1,12 +1,12 @@
-const mongoose = require("mongoose");
+const mongoose = require('mongoose');
 
 const noteSchema = new mongoose.Schema({
-    title: String,
-    content: String,
-    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
-    category: String,
-    createdAt: { type: Date, default: Date.now },
-    updatedAt: { type: Date, default: Date.now }
-  });
+  title: { type: String, required: true, trim: true, maxlength: 120 },
+  content: { type: String, trim: true, default: '', maxlength: 10000 },
+  user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  category: { type: String, trim: true, default: 'Reflection' }
+}, { timestamps: true });
 
-module.exports = mongoose.model("Note", noteSchema);
+noteSchema.index({ user: 1, updatedAt: -1 });
+
+module.exports = mongoose.model('Note', noteSchema);

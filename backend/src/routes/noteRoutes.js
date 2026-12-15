@@ -1,17 +1,18 @@
 const express = require('express');
-const router = express.Router();
 const {
   getAllNotes,
   createNote,
-  getNote,
-  // updateNote,
-  // deleteNote
+  updateNote,
+  deleteNote
 } = require('../controllers/noteController');
+const { protect } = require('../middleware/auth');
 
+const router = express.Router();
+
+router.use(protect);
 router.get('/', getAllNotes);
 router.post('/', createNote);
-router.get('/:id', getNote);
-// router.put('/:id', updateNote);
-// router.delete('/:id', deleteNote);
+router.put('/:id', updateNote);
+router.delete('/:id', deleteNote);
 
 module.exports = router;
