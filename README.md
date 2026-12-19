@@ -81,13 +81,13 @@ Deploy the backend and frontend as two Vercel projects connected to this same Gi
 
 1. In Vercel, **Add New → Project**, import this repository, and set **Root Directory** to `backend`.
 2. Before deploying, add these backend environment variables in the Vercel project settings:
-   - `MONGO_URI`: the MongoDB Atlas connection string for the app database.
+   - `MONGO_URI`: the MongoDB Atlas connection string for the app database (the backend does not use `MONGODB_URI`).
    - `JWT_SECRET`: a long, unique random secret.
    - `CLIENT_URL`: the production origin of the frontend project (set or update this after step 4).
    - Optional integrations: the Google OAuth and Cloudinary variables described above.
 3. Deploy the backend and note its Vercel production URL. The Express app connects to MongoDB on requests when running as a Vercel Function. Verify `<backend-url>/api/health`.
 4. Import the same GitHub repository again as a second Vercel project, this time with **Root Directory** set to `react`. Add `VITE_API_URL` as `https://<backend-project-domain>/api`, then deploy.
-5. Set the backend's `CLIENT_URL` to the exact frontend production origin (scheme and hostname, no path), then redeploy the backend. Verify the frontend can load `/api/health` and create an account.
+5. Set the backend's `CLIENT_URL` to the exact frontend production origin (scheme and hostname, no path), then redeploy the backend. The current production frontend origin is allowed by default; `CLIENT_URL` adds any additional frontend or preview origins. Verify `/api/health` reports `"database":"connected"` before testing account creation.
 
 For MongoDB Atlas, create a database user with only the permissions the app needs. Configure the Atlas network access list for Vercel Function egress. If your Vercel plan does not provide fixed outbound IPs, Atlas may require `0.0.0.0/0`; use a strong, unique database password and restrict access with database-user permissions. Never commit `.env` or enter secrets into GitHub.
 

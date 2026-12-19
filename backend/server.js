@@ -21,14 +21,16 @@ const circleRoutes = require('./src/routes/circleRoutes');
 const challengeRoutes = require('./src/routes/challengeRoutes');
 
 const app = express();
-const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173,http://127.0.0.1:5173')
-  .split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+const allowedOrigins = new Set([
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'https://s68-divya-singh-capstone-interest-i-lime.vercel.app',
+  ...(process.env.CLIENT_URL || '').split(',').map((origin) => origin.trim()).filter(Boolean)
+]);
 
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin || allowedOrigins.has(origin)) {
       return callback(null, true);
     }
     return callback(new Error('Origin is not allowed by CORS'));
@@ -38,6 +40,34 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '1mb' }));
 app.use(passport.initialize());
+
+app.get('/api/health', async (req, res) => {
+  if (process.env.VERCEL) {
+    try {
+      await connectDatabase();
+    } catch (error) {
+      console.error(`MongoDB health check failed: ${error.message}`);
+      return res.status(503).json({
+        status: 'error',
+        database: 'disconnected',
+        features: {
+          googleAuth: isGoogleConfigured(),
+          imageUploads: cloudinaryConfigured
+        }
+      });
+    }
+  }
+
+  const connected = mongoose.connection.readyState === 1;
+  res.status(connected ? 200 : 503).json({
+    status: connected ? 'success' : 'error',
+    database: connected ? 'connected' : 'disconnected',
+    features: {
+      googleAuth: isGoogleConfigured(),
+      imageUploads: cloudinaryConfigured
+    }
+  });
+});
 
 if (process.env.VERCEL) {
   app.use(async (req, res, next) => {
@@ -49,17 +79,6 @@ if (process.env.VERCEL) {
     }
   });
 }
-
-app.get('/api/health', (req, res) => {
-  res.json({
-    status: 'success',
-    database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
-    features: {
-      googleAuth: isGoogleConfigured(),
-      imageUploads: cloudinaryConfigured
-    }
-  });
-});
 
 app.use('/api/auth', authRoutes);
 app.use('/api/upload', uploadRoutes);

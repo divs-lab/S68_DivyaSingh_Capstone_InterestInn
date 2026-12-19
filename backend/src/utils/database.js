@@ -11,7 +11,8 @@ function connectDatabase() {
   }
   if (!connectionPromise) {
     connectionPromise = mongoose.connect(process.env.MONGO_URI, {
-      serverSelectionTimeoutMS: 8000
+      serverSelectionTimeoutMS: 8000,
+      bufferCommands: false
     }).catch((error) => {
       connectionPromise = undefined;
       throw error;

@@ -18,15 +18,39 @@ after(async () => {
   });
 });
 
-test('health endpoint reports database and optional integrations', async () => {
+test('health endpoint reports database readiness and optional integrations', async () => {
   const response = await fetch(`${baseUrl}/api/health`);
   const body = await response.json();
 
-  assert.equal(response.status, 200);
-  assert.equal(body.status, 'success');
+  assert.equal(response.status, 503);
+  assert.equal(body.status, 'error');
   assert.ok(['connected', 'disconnected'].includes(body.database));
+  assert.equal(body.database, 'disconnected');
   assert.equal(typeof body.features.googleAuth, 'boolean');
   assert.equal(typeof body.features.imageUploads, 'boolean');
+});
+
+test('production frontend origin is allowed through CORS', async () => {
+  const response = await fetch(`${baseUrl}/api/health`, {
+    headers: { Origin: 'https://s68-divya-singh-capstone-interest-i-lime.vercel.app' }
+  });
+
+  assert.equal(response.headers.get('access-control-allow-origin'), 'https://s68-divya-singh-capstone-interest-i-lime.vercel.app');
+});
+
+test('CORS preflight allows authorization headers from the production frontend', async () => {
+  const response = await fetch(`${baseUrl}/api/stories`, {
+    method: 'OPTIONS',
+    headers: {
+      Origin: 'https://s68-divya-singh-capstone-interest-i-lime.vercel.app',
+      'Access-Control-Request-Method': 'POST',
+      'Access-Control-Request-Headers': 'authorization,content-type'
+    }
+  });
+
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get('access-control-allow-origin'), 'https://s68-divya-singh-capstone-interest-i-lime.vercel.app');
+  assert.match(response.headers.get('access-control-allow-headers'), /authorization/i);
 });
 
 test('authentication endpoints reject missing required fields', async () => {
